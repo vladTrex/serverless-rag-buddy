@@ -1,12 +1,5 @@
-import { DataAPIClient } from "@datastax/astra-db-ts";
-const {
-  ASTRA_DB_APPLICATION_TOKEN,
-  ASTRA_DB_NAMESPACE,
-  ASTRA_DB_API = "",
-} = process.env;
-
-const client = new DataAPIClient(ASTRA_DB_APPLICATION_TOKEN);
-const db = client.db(ASTRA_DB_API, { namespace: ASTRA_DB_NAMESPACE });
+import { PuppeteerWebBaseLoader } from "@langchain/community/document_loaders/web/puppeteer"
+import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 
 export const SERVERLESS_DOCS_URLS = [
   "https://www.serverless.com/framework/docs/guides/getting-started",
@@ -17,4 +10,36 @@ export const SERVERLESS_DOCS_URLS = [
   "https://www.serverless.com/framework/docs/providers/aws/guide/resources",
 ];
 
-export async function loadServerlessPage(url: string) {}
+export async function loadServerlessPage(url: string) {
+  const loader = new PuppeteerWebBaseLoader(url, {
+    launchOptions: { headless: true },
+    gotoOptions: { waitUntil: "networkidle0" },
+    async evaluate(page) {
+      const el = await page.$("main")
+      if (!el) return ""
+      return el.evaluate((node: HTMLElement) => (node as HTMLElement).innerText)
+    },
+  })
+
+  const docs = await loader.load();
+  return docs.map((d) => d.pageContent).join("\n");
+}
+export async function loadSampleData() {
+  const splitter = new RecursiveCharacterTextSplitter({
+    chunkSize: 1000,
+    chunkOverlap: 200,
+  });
+
+  const chunks: { url: string; chunk: string }[] = [];
+
+  for (const url of SERVERLESS_DOCS_URLS) {
+    const text = await loadServerlessPage(url);
+    const split = await splitter.splitText(text);
+
+    for (const c of split) {
+      chunks.push({ url, chunk: c });
+    }
+  }
+
+  return chunks;
+}
