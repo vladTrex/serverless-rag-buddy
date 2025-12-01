@@ -36,3 +36,13 @@ GET /api/ping-openai
 GET /api/ping-astra
 GET /api/ingest
 POST /api/rag
+
+### Roadmap
+- [] Local file ingestion 
+- [] Reranking after retrieval
+- [] Conversational memory
+- [] Hybrid Retrieval
+- [] GitHub Actions: scheduled ingestion (CRON)
+- [] Rate limiting for /api/rag
+- [] Add authentication using NextAuth (GitHub OAuth)
+- [] Add `/admin` dashboard (protected page)
